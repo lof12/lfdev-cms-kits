@@ -73,6 +73,8 @@ interface ChromeEditorModalProps {
   initialSite: ChromeSiteData;
   initialNav: ChromeNavData;
   chromeConfig?: ChromeEditorConfig;
+  siteFile?: string;
+  navFile?: string;
   onClose: () => void;
 }
 
@@ -90,6 +92,8 @@ export function ChromeEditorModal({
   initialSite,
   initialNav,
   chromeConfig,
+  siteFile = "siteSettings.json",
+  navFile = "navigation.json",
   onClose,
 }: ChromeEditorModalProps) {
   const hc = {
@@ -122,28 +126,28 @@ export function ChromeEditorModal({
   }
 
   const [site, setSite] = useState<ChromeSiteData>(() => ({
-    name: readDraft("siteSettings.json", "name", initialSite.name),
-    headerSubtitle: readDraft("siteSettings.json", "headerSubtitle", initialSite.headerSubtitle),
-    logoHeader: readDraft("siteSettings.json", "logoHeader", initialSite.logoHeader),
-    logoFooter: readDraft("siteSettings.json", "logoFooter", initialSite.logoFooter),
-    logoAlt: readDraft("siteSettings.json", "logoAlt", initialSite.logoAlt),
-    phone: readDraft("siteSettings.json", "phone", initialSite.phone),
-    phoneHref: readDraft("siteSettings.json", "phoneHref", initialSite.phoneHref),
-    email: readDraft("siteSettings.json", "email", initialSite.email),
-    address: readDraft("siteSettings.json", "address", initialSite.address),
-    hours: readDraft("siteSettings.json", "hours", initialSite.hours),
-    footerText: readDraft("siteSettings.json", "footerText", initialSite.footerText),
-    copyrightText: readDraft("siteSettings.json", "copyrightText", initialSite.copyrightText),
+    name: readDraft(siteFile, "name", initialSite.name),
+    headerSubtitle: readDraft(siteFile, "headerSubtitle", initialSite.headerSubtitle),
+    logoHeader: readDraft(siteFile, "logoHeader", initialSite.logoHeader),
+    logoFooter: readDraft(siteFile, "logoFooter", initialSite.logoFooter),
+    logoAlt: readDraft(siteFile, "logoAlt", initialSite.logoAlt),
+    phone: readDraft(siteFile, "phone", initialSite.phone),
+    phoneHref: readDraft(siteFile, "phoneHref", initialSite.phoneHref),
+    email: readDraft(siteFile, "email", initialSite.email),
+    address: readDraft(siteFile, "address", initialSite.address),
+    hours: readDraft(siteFile, "hours", initialSite.hours),
+    footerText: readDraft(siteFile, "footerText", initialSite.footerText),
+    copyrightText: readDraft(siteFile, "copyrightText", initialSite.copyrightText),
   }));
 
   const [nav, setNav] = useState<ChromeNavData>(() => ({
-    headerLinks: readDraft("navigation.json", "headerLinks", initialNav.headerLinks),
-    ctaLabel: readDraft("navigation.json", "ctaLabel", initialNav.ctaLabel ?? ""),
-    ctaHref: readDraft("navigation.json", "ctaHref", initialNav.ctaHref ?? ""),
-    accountLabel: readDraft("navigation.json", "accountLabel", initialNav.accountLabel ?? ""),
-    footerNavTitle: readDraft("navigation.json", "footerNavTitle", initialNav.footerNavTitle),
-    footerContactTitle: readDraft("navigation.json", "footerContactTitle", initialNav.footerContactTitle),
-    footerLinks: readDraft("navigation.json", "footerLinks", initialNav.footerLinks),
+    headerLinks: readDraft(navFile, "headerLinks", initialNav.headerLinks),
+    ctaLabel: readDraft(navFile, "ctaLabel", initialNav.ctaLabel ?? ""),
+    ctaHref: readDraft(navFile, "ctaHref", initialNav.ctaHref ?? ""),
+    accountLabel: readDraft(navFile, "accountLabel", initialNav.accountLabel ?? ""),
+    footerNavTitle: readDraft(navFile, "footerNavTitle", initialNav.footerNavTitle),
+    footerContactTitle: readDraft(navFile, "footerContactTitle", initialNav.footerContactTitle),
+    footerLinks: readDraft(navFile, "footerLinks", initialNav.footerLinks),
   }));
 
   const [linkKeys, setLinkKeys] = useState<Record<"headerLinks" | "footerLinks", string[]>>(() => ({
@@ -280,30 +284,30 @@ export function ChromeEditorModal({
     setError(null);
     const changes: Array<{ file: string; path: string; value: unknown; initial: unknown }> = isHeader
       ? [
-          { file: "siteSettings.json", path: "logoHeader", value: site.logoHeader, initial: initialSite.logoHeader },
-          { file: "siteSettings.json", path: "logoAlt", value: site.logoAlt, initial: initialSite.logoAlt },
-          { file: "siteSettings.json", path: "name", value: site.name, initial: initialSite.name },
-          { file: "siteSettings.json", path: "headerSubtitle", value: site.headerSubtitle, initial: initialSite.headerSubtitle },
-          { file: "siteSettings.json", path: "phone", value: site.phone, initial: initialSite.phone },
-          { file: "siteSettings.json", path: "phoneHref", value: cleanPhoneHref, initial: initialSite.phoneHref },
-          { file: "navigation.json", path: "ctaLabel", value: nav.ctaLabel ?? "", initial: initialNav.ctaLabel ?? "" },
-          { file: "navigation.json", path: "ctaHref", value: nav.ctaHref ?? "", initial: initialNav.ctaHref ?? "" },
-          { file: "navigation.json", path: "accountLabel", value: nav.accountLabel ?? "", initial: initialNav.accountLabel ?? "" },
-          { file: "navigation.json", path: "headerLinks", value: nav.headerLinks, initial: initialNav.headerLinks },
+          { file: siteFile, path: "logoHeader", value: site.logoHeader, initial: initialSite.logoHeader },
+          { file: siteFile, path: "logoAlt", value: site.logoAlt, initial: initialSite.logoAlt },
+          { file: siteFile, path: "name", value: site.name, initial: initialSite.name },
+          { file: siteFile, path: "headerSubtitle", value: site.headerSubtitle, initial: initialSite.headerSubtitle },
+          { file: siteFile, path: "phone", value: site.phone, initial: initialSite.phone },
+          { file: siteFile, path: "phoneHref", value: cleanPhoneHref, initial: initialSite.phoneHref },
+          { file: navFile, path: "ctaLabel", value: nav.ctaLabel ?? "", initial: initialNav.ctaLabel ?? "" },
+          { file: navFile, path: "ctaHref", value: nav.ctaHref ?? "", initial: initialNav.ctaHref ?? "" },
+          { file: navFile, path: "accountLabel", value: nav.accountLabel ?? "", initial: initialNav.accountLabel ?? "" },
+          { file: navFile, path: "headerLinks", value: nav.headerLinks, initial: initialNav.headerLinks },
         ]
       : [
-          { file: "siteSettings.json", path: "logoFooter", value: site.logoFooter, initial: initialSite.logoFooter },
-          { file: "siteSettings.json", path: "name", value: site.name, initial: initialSite.name },
-          { file: "siteSettings.json", path: "footerText", value: site.footerText, initial: initialSite.footerText },
-          { file: "siteSettings.json", path: "phone", value: site.phone, initial: initialSite.phone },
-          { file: "siteSettings.json", path: "phoneHref", value: cleanPhoneHref, initial: initialSite.phoneHref },
-          { file: "siteSettings.json", path: "hours", value: site.hours, initial: initialSite.hours },
-          { file: "siteSettings.json", path: "address", value: site.address, initial: initialSite.address },
-          { file: "siteSettings.json", path: "email", value: site.email, initial: initialSite.email },
-          { file: "siteSettings.json", path: "copyrightText", value: site.copyrightText, initial: initialSite.copyrightText },
-          { file: "navigation.json", path: "footerNavTitle", value: nav.footerNavTitle, initial: initialNav.footerNavTitle },
-          { file: "navigation.json", path: "footerContactTitle", value: nav.footerContactTitle, initial: initialNav.footerContactTitle },
-          { file: "navigation.json", path: "footerLinks", value: nav.footerLinks, initial: initialNav.footerLinks },
+          { file: siteFile, path: "logoFooter", value: site.logoFooter, initial: initialSite.logoFooter },
+          { file: siteFile, path: "name", value: site.name, initial: initialSite.name },
+          { file: siteFile, path: "footerText", value: site.footerText, initial: initialSite.footerText },
+          { file: siteFile, path: "phone", value: site.phone, initial: initialSite.phone },
+          { file: siteFile, path: "phoneHref", value: cleanPhoneHref, initial: initialSite.phoneHref },
+          { file: siteFile, path: "hours", value: site.hours, initial: initialSite.hours },
+          { file: siteFile, path: "address", value: site.address, initial: initialSite.address },
+          { file: siteFile, path: "email", value: site.email, initial: initialSite.email },
+          { file: siteFile, path: "copyrightText", value: site.copyrightText, initial: initialSite.copyrightText },
+          { file: navFile, path: "footerNavTitle", value: nav.footerNavTitle, initial: initialNav.footerNavTitle },
+          { file: navFile, path: "footerContactTitle", value: nav.footerContactTitle, initial: initialNav.footerContactTitle },
+          { file: navFile, path: "footerLinks", value: nav.footerLinks, initial: initialNav.footerLinks },
         ];
 
     for (const ch of changes) {
@@ -535,6 +539,7 @@ export function ChromeEditorModal({
           )}
 
           {/* Liens et ordre */}
+          {(isHeader ? hc.showLinks : fc.showLinks) && (
           <div>
             <div className="mb-2 flex items-center justify-between">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -640,6 +645,7 @@ export function ChromeEditorModal({
               })}
             </div>
           </div>
+          )}
         </div>
 
         {error && (

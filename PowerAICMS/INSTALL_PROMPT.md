@@ -55,7 +55,8 @@ Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/
   - JSON-LD et clés Supabase
   - **Prix et boutons d'achat / paiement liés à un produit sur le site, dans Supabase ou via Stripe** (ex: `PricingTable`, checkout)
 - **TOUT le reste DOIT être éditable dans `/edit` dès cette installation** :
-  - Header & Footer (`useLiveContentValue`), Hero, badges, chiffres clés, cartes, images (`<EditableImage>` avec `scope`, `path`, `altPath`, `position`, `zoom`), icônes (`<EditableIcon>` avec 40 icônes Lucide courants + bouton **Charger toute la bibliothèque**)
+  - Header & Footer : **lecture pure uniquement** via `useLiveContentValue` (**jamais** de `EditableText` / `EditableImage` / `EditableSection` inline dans le Header ni le Footer ; édition exclusivement via `ChromeEditorModal`).
+  - Hero, badges, chiffres clés, cartes, images (`<EditableImage>` avec `scope`, `path`, `altPath`, `position`, `zoom`), icônes (`<EditableIcon>` avec 40 icônes Lucide courants + bouton **Charger toute la bibliothèque**)
   - Sections partagées (`ProblemSolution`, `HowItWorks`, `FAQSection`, témoignages, bandeaux, etc.) en passant une prop `scope` depuis chaque page parente et en branchant `<EditableText>` sur **chaque** titre, sous-titre, paragraphe, point de liste, question/réponse FAQ et bouton/CTA marketing (hors boutons d'achat).
 - `<EditableText>` est **strictement en texte brut** (zéro `dangerouslySetInnerHTML`), **sans badge flottant au survol** (uniquement un contour bleu discret au survol/focus).
 - **Couleurs du CMS** : conserve la **couleur bleue par défaut** de `EditorBar.tsx` et `/edit/page.tsx` (ne pas modifier leurs couleurs sauf demande explicite).

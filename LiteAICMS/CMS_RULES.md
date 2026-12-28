@@ -12,7 +12,8 @@
    - Les seules chaînes acceptables en dur sont les labels techniques d'accessibilité (`aria-label` génériques), les classes Tailwind et les libellés d'édition (`label="..."`).
 
 2. **Toujours stocker le contenu dans `src/content/*.json`.**
-   - Les éléments transverses (logo, nom du site, coordonnées, réseaux, header, footer) vont dans **`src/content/globals.json`** et sont lus via `getGlobals()`.
+   - Les éléments transverses (logo, nom du site, coordonnées, réseaux, header, footer) vont dans **`src/content/globals.json`** (lu via `getGlobals()`) ou dans les fichiers globaux `src/content/siteSettings.json` et `src/content/navigation.json`.
+   - **Header & Footer obligatoirement globaux et sans édition inline** : **jamais** d'édition visuelle inline (`EditableText`, `EditableImage`, `EditableSection`) dans le Header ni le Footer. Ils doivent toujours être rendus en lecture pure depuis les fichiers globaux (`src/content/siteSettings.json` / `src/content/navigation.json`, ou `src/content/globals.json` via `siteFile` / `navFile`, avec `useLiveContentValue` si souhaité pour la prévisualisation en direct) et édités **uniquement** via `ChromeEditorModal` (boutons **« Modifier le Header »** et **« Modifier le Footer »** de `EditorBar`, avec gestion complète des liens de menu : ajout, édition, réorganisation glisser-déposer / flèches, suppression).
    - Le contenu de chaque page va dans **`src/content/pages/<slug>.json`** et est lu via `getPageContent(slug)`.
    - À chaque nouveau champ ou nouvelle section, mets immédiatement à jour le fichier JSON correspondant dans `src/content/`.
 

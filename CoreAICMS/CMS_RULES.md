@@ -13,7 +13,8 @@
 
 2. **Toujours lire depuis CoreAICMS (`getContent` / `getGlobals` / `getPageBySlug`).**
    - Chaque page ou section lit son scope JSONB via `getContent(scope)` (ou `getContentOrFallback(scope, defaults)` en développement local) dans un Server Component.
-   - Les éléments transverses (logo, palette autorisée, coordonnées, réseaux sociaux, header, footer) passent par `getGlobals()` (table `cms_globals`) ou le scope dédié `globals`.
+   - Les éléments transverses (logo, palette autorisée, coordonnées, réseaux sociaux, header, footer) passent par `getGlobals()` (table `cms_globals`) ou les scopes globaux dédiés (`siteSettings`, `navigation`, `globals`) dans `cms_content`.
+   - **Header & Footer obligatoirement globaux et sans édition inline** : **jamais** d'édition visuelle inline (`EditableText`, `EditableImage`, `EditableSection`) dans le Header ni le Footer. Ils doivent toujours être rendus en lecture pure depuis les scopes globaux (`siteSettings` / `navigation`, avec `useLiveContentValue` si souhaité pour la prévisualisation en direct) et édités **uniquement** via `ChromeEditorModal` (boutons **« Modifier le Header »** et **« Modifier le Footer »** de `EditorBar`, avec gestion complète des liens de menu et revalidation globale `revalidatePath("/", "layout")`).
    - Les pages dynamiques sans route dédiée passent par `cms_pages` et `src/app/[slug]/page.tsx` (`getPageBySlug(slug)`).
 
 3. **Toujours rendre les éléments nativement éditables.**

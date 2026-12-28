@@ -34,7 +34,7 @@ Tu vas initialiser le socle **CoreAICMS-Neon** (Neon Postgres + S3-compatible) d
 
 ### Étape 2 : Activer les règles CMS-First pour tout le développement futur
 1. Copie le contenu de `CoreAICMS-Neon/CMS_RULES.md` dans `AGENTS.md` (et `.cursorrules` si le projet l'utilise) afin que **chaque future page, section ou composant** soit nativement éditable.
-2. Enveloppe `src/app/layout.tsx` dans `<EditorProvider initialEditMode={await isEditorAuthenticated()}>` et monte `<EditorBar />`.
+2. Enveloppe `src/app/layout.tsx` dans `<EditorProvider initialEditMode={await isEditorAuthenticated()}>` et monte `<EditorBar initialSite={...} initialNav={...} chromeConfig={...} />` (avec `siteScope` / `navScope` si différent de `siteSettings` / `navigation`). **Jamais d'édition inline (`EditableText`, `EditableImage`, `EditableSection`) dans le Header ni le Footer** : rends-les en lecture pure (avec `useLiveContentValue`) et édite-les uniquement via `ChromeEditorModal`.
 
 ### Étape 3 : Validation technique avant la première page
 1. Exécute les tests de sécurité :

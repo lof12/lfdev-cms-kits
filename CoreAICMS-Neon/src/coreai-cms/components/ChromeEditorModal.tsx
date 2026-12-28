@@ -150,6 +150,9 @@ export function ChromeEditorModal({
 
   const [nav, setNav] = useState<ChromeNavData>(() => ({
     headerLinks: readDraft(navScope, "headerLinks", initialNav.headerLinks),
+    ctaLabel: readDraft(navScope, "ctaLabel", initialNav.ctaLabel ?? ""),
+    ctaHref: readDraft(navScope, "ctaHref", initialNav.ctaHref ?? ""),
+    accountLabel: readDraft(navScope, "accountLabel", initialNav.accountLabel ?? ""),
     footerNavTitle: readDraft(
       navScope,
       "footerNavTitle",
@@ -290,7 +293,8 @@ export function ChromeEditorModal({
       /[^\d+]/g,
       ""
     );
-    if (!cleanPhoneHref) {
+    const phoneRequired = isHeader ? hc.showPhone : fc.showPhone;
+    if (phoneRequired && !cleanPhoneHref) {
       setError("Le numéro de téléphone doit contenir des chiffres.");
       return;
     }
@@ -720,6 +724,7 @@ export function ChromeEditorModal({
           )}
 
           {/* Liens et ordre */}
+          {(isHeader ? hc.showLinks : fc.showLinks) && (
           <div>
             <div className="mb-2 flex items-center justify-between">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -825,6 +830,7 @@ export function ChromeEditorModal({
               })}
             </div>
           </div>
+          )}
         </div>
 
         {error && (

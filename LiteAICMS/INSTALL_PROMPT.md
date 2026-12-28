@@ -36,7 +36,7 @@ Tu vas initialiser le socle **LiteAICMS** (zéro base de données : JSON + API G
    - encapsulé dans `<EditableSection file="..." label="...">`,
    - branché avec `<EditableText>` / `<EditableImage>` / `<EditableIcon>`,
    - avec hiérarchie `Hn`, slugs et classes Tailwind verrouillés.
-2. Enveloppe `src/app/layout.tsx` dans `<EditorProvider initialEditMode={await isEditorAuthenticated()}>` et monte `<EditorBar />`.
+2. Enveloppe `src/app/layout.tsx` dans `<EditorProvider initialEditMode={await isEditorAuthenticated()}>` et monte `<EditorBar initialSite={...} initialNav={...} chromeConfig={...} />` (avec `siteFile` / `navFile` si différent de `siteSettings.json` / `navigation.json`). **Jamais d'édition inline (`EditableText`, `EditableImage`, `EditableSection`) dans le Header ni le Footer** : rends-les en lecture pure (avec `useLiveContentValue`) et édite-les uniquement via `ChromeEditorModal`.
 
 ### Étape 3 : Validation technique avant la première page
 1. Exécute les tests de sécurité :

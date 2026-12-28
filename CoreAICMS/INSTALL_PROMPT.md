@@ -44,7 +44,7 @@ Tu vas initialiser le socle **CoreAICMS** dans ce projet Next.js vierge (App Rou
    - branché via `getContent(scope)` / `<EditableText>` / `<EditableImage>` / `<EditableIcon>`,
    - enregistré dans `supabase/seed.sql`,
    - avec structure `Hn`, slugs et classes Tailwind verrouillés.
-2. Enveloppe `src/app/layout.tsx` dans `<EditorProvider initialEditMode={await isEditorAuthenticated()}>` et monte `<EditorBar />`.
+2. Enveloppe `src/app/layout.tsx` dans `<EditorProvider initialEditMode={await isEditorAuthenticated()}>` et monte `<EditorBar initialSite={...} initialNav={...} chromeConfig={...} />` (avec `siteScope` / `navScope` si différent de `siteSettings` / `navigation`). **Jamais d'édition inline (`EditableText`, `EditableImage`, `EditableSection`) dans le Header ni le Footer** : rends-les en lecture pure (avec `useLiveContentValue`) et édite-les uniquement via `ChromeEditorModal`.
 
 ### Étape 3 : Validation technique avant la première page
 1. Exécute les tests de sécurité :

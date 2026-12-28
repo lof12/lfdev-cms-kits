@@ -46,6 +46,8 @@ export function EditorBar({
   initialSite,
   initialNav,
   chromeConfig,
+  siteScope = "siteSettings",
+  navScope = "navigation",
   initialSeoPages,
   initialArticles,
   initialCategories,
@@ -55,6 +57,8 @@ export function EditorBar({
   initialSite?: ChromeSiteData;
   initialNav?: ChromeNavData;
   chromeConfig?: ChromeEditorConfig;
+  siteScope?: string;
+  navScope?: string;
   initialSeoPages?: SeoPageEntry[];
   initialArticles?: BlogArticleEntry[];
   initialCategories?: string[];
@@ -376,6 +380,8 @@ export function EditorBar({
             initialSite={initialSite}
             initialNav={initialNav}
             chromeConfig={chromeConfig}
+            siteScope={siteScope}
+            navScope={navScope}
             onClose={() => setModalMode(null)}
           />
         )}

@@ -535,6 +535,7 @@ export function ChromeEditorModal({
           )}
 
           {/* Liens et ordre */}
+          {(isHeader ? hc.showLinks : fc.showLinks) && (
           <div>
             <div className="mb-2 flex items-center justify-between">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -640,6 +641,7 @@ export function ChromeEditorModal({
               })}
             </div>
           </div>
+          )}
         </div>
 
         {error && (
