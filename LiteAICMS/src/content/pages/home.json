@@ -1,0 +1,15 @@
+{
+  "seo": {
+    "title": "Accueil — Nom du site",
+    "description": "Description SEO par défaut de la page d'accueil."
+  },
+  "hero": {
+    "eyebrow": "Bienvenue",
+    "title": "Votre titre principal éditable",
+    "subtitle": "Un sous-titre clair que votre client pourra modifier directement depuis /edit.",
+    "image": "/media/hero.webp",
+    "imageAlt": "Illustration principale de la page d'accueil",
+    "ctaLabel": "Découvrir",
+    "ctaHref": "#services"
+  }
+}

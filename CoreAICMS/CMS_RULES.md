@@ -1,0 +1,87 @@
+# CMS_RULES.md — Règle d'or CoreAICMS (CMS-First)
+
+> **À copier / inclure dans `AGENTS.md`, `.cursorrules` ou le prompt système du projet dès l'initialisation.**  
+> Ces consignes s'appliquent à **chaque page, section et composant** créé ou modifié sur ce site.
+
+---
+
+## Règles impératives
+
+1. **Zéro contenu en dur dans les composants React / TSX.**
+   - Aucun texte métier (titres, sous-titres, paragraphes, boutons, labels de FAQ, témoignages, coordonnées, liens de navigation) ni URL d'image ne doit être codé en dur dans un composant.
+   - Les seules chaînes acceptables en dur sont les labels techniques d'accessibilité (`aria-label` génériques), les noms de classes Tailwind et les libellés d'édition (`label="..."`).
+
+2. **Toujours lire depuis CoreAICMS (`getContent` / `getGlobals` / `getPageBySlug`).**
+   - Chaque page ou section lit son scope JSONB via `getContent(scope)` (ou `getContentOrFallback(scope, defaults)` en développement local) dans un Server Component.
+   - Les éléments transverses (logo, palette autorisée, coordonnées, réseaux sociaux, header, footer) passent par `getGlobals()` (table `cms_globals`) ou le scope dédié `globals`.
+   - Les pages dynamiques sans route dédiée passent par `cms_pages` et `src/app/[slug]/page.tsx` (`getPageBySlug(slug)`).
+
+3. **Toujours rendre les éléments nativement éditables.**
+   - Encapsule chaque nouvelle section (Hero, Features, FAQ, Testimonials, CTA…) dans **`<EditableSection scope="..." label="...">`** avec un libellé clair en français.
+   - Utilise **`<EditableText>`** (texte brut uniquement, jamais `dangerouslySetInnerHTML`) pour tout texte visible.
+   - Utilise **`<EditableImage>`** (avec `alt` éditable) pour toute image éditoriale.
+   - Utilise **`<EditableIcon>`** pour toute icône modifiable.
+
+4. **Toujours enregistrer les valeurs par défaut dans `supabase/seed.sql` (ou `cms_content`).**
+   - À chaque nouveau `scope` ou nouveau champ créé, ajoute ou mets à jour l'entrée correspondante dans `supabase/seed.sql` (INSERT idempotent `ON CONFLICT (scope) DO NOTHING`) afin que `/edit` et le serveur MCP connaissent immédiatement le schéma du contenu.
+
+5. **Verrouiller la structure, le design et le SEO.**
+   - Ne rends **jamais** éditables : la hiérarchie des titres (`h1`–`h6`), les slugs/URLs, les balises sémantiques, ni les classes Tailwind / styles CSS.
+   - Le client ne modifie que le **contenu** (textes, images, textes `alt`, icônes autorisées, métadonnées SEO) — il ne peut jamais casser le design ni le référencement.
+
+6. **Sécurité & brouillons.**
+   - Ne jamais importer `SUPABASE_SERVICE_ROLE_KEY` ni `src/coreai-cms/supabase.ts` admin dans un composant client (`"use client"`).
+   - Conserver le mode brouillon par défaut sur le serveur MCP (`MCP_ALLOW_DIRECT_PUBLISH=false`).
+   - Ne jamais autoriser les uploads SVG ni les suppressions destructives sans validation serveur explicite.
+
+---
+
+## Modèle minimal d'une nouvelle section
+
+```tsx
+import { EditableImage, EditableSection, EditableText } from "@/coreai-cms/components";
+import { getContentOrFallback } from "@/coreai-cms/storage";
+
+export async function HeroSection() {
+  const scope = "home";
+  const data = await getContentOrFallback(scope, {
+    hero: {
+      title: "Titre principal par défaut",
+      subtitle: "Sous-titre par défaut",
+      image: "/images/hero.webp",
+      imageAlt: "Description SEO de l'image",
+    },
+  });
+
+  return (
+    <EditableSection scope={scope} label="Section Hero" id="hero" className="py-20">
+      <EditableText
+        scope={scope}
+        path="hero.title"
+        value={data.hero.title}
+        as="h1"
+        label="Titre principal (H1)"
+        required
+        className="text-4xl font-bold tracking-tight"
+      />
+      <EditableText
+        scope={scope}
+        path="hero.subtitle"
+        value={data.hero.subtitle}
+        as="p"
+        label="Sous-titre"
+        className="mt-4 text-lg text-slate-600"
+      />
+      <EditableImage
+        scope={scope}
+        path="hero.image"
+        altPath="hero.imageAlt"
+        src={data.hero.image}
+        alt={data.hero.imageAlt}
+        label="Image principale"
+        className="mt-8 w-full rounded-xl object-cover"
+      />
+    </EditableSection>
+  );
+}
+```

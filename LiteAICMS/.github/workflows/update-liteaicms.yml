@@ -1,0 +1,78 @@
+name: Update LiteAICMS
+
+on:
+  schedule:
+    # Tous les lundis à 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site repository
+        uses: actions/checkout@v5
+
+      - name: Detect Next.js app root
+        id: detect
+        run: |
+          APP_ROOT="."
+          if [ -d "frontend/src/liteai-cms" ]; then
+            APP_ROOT="frontend"
+          elif [ ! -d "src/liteai-cms" ]; then
+            FOUND=$(find . -maxdepth 4 -path "*/src/liteai-cms" -type d | head -n 1 || true)
+            if [ -n "$FOUND" ]; then
+              APP_ROOT="${FOUND%/src/liteai-cms}"
+            fi
+          fi
+          echo "Detected app root: $APP_ROOT"
+          echo "app_root=$APP_ROOT" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch latest LiteAICMS
+        run: |
+          APP_ROOT="${{ steps.detect.outputs.app_root }}"
+          git clone --depth 1 --branch main https://github.com/lof12/lfdev-cms-kits.git /tmp/lfdev-cms-kits
+          rm -rf "$APP_ROOT/src/liteai-cms" "$APP_ROOT/src/app/api/liteai-cms" "$APP_ROOT/src/app/api/mcp" "$APP_ROOT/src/app/.well-known"
+          mkdir -p "$APP_ROOT/src" "$APP_ROOT/src/app/edit" "$APP_ROOT/src/app/api" "$APP_ROOT/src/app/.well-known"
+          cp -r /tmp/lfdev-cms-kits/LiteAICMS/src/liteai-cms "$APP_ROOT/src/liteai-cms"
+          cp /tmp/lfdev-cms-kits/LiteAICMS/src/app/edit/page.tsx "$APP_ROOT/src/app/edit/page.tsx"
+          cp -r /tmp/lfdev-cms-kits/LiteAICMS/src/app/api/liteai-cms "$APP_ROOT/src/app/api/liteai-cms"
+          cp -r /tmp/lfdev-cms-kits/LiteAICMS/src/app/api/mcp "$APP_ROOT/src/app/api/mcp"
+          cp -r /tmp/lfdev-cms-kits/LiteAICMS/src/app/.well-known/* "$APP_ROOT/src/app/.well-known/"
+          rm -rf /tmp/lfdev-cms-kits
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install dependencies & verify build
+        if: steps.diff.outputs.changed == 'true'
+        working-directory: ${{ steps.detect.outputs.app_root }}
+        run: |
+          npm install --legacy-peer-deps
+          npx tsc --noEmit
+          npm run build
+
+      - name: Commit & push LiteAICMS update
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          APP_ROOT="${{ steps.detect.outputs.app_root }}"
+          git config user.name "LiteAICMS Updater"
+          git config user.email "90331149+lof12@users.noreply.github.com"
+          git add "$APP_ROOT/src/liteai-cms" "$APP_ROOT/src/app/edit/page.tsx" "$APP_ROOT/src/app/api/liteai-cms" "$APP_ROOT/src/app/api/mcp" "$APP_ROOT/src/app/.well-known"
+          git commit -m "chore(cms): update LiteAICMS"
+          git push
