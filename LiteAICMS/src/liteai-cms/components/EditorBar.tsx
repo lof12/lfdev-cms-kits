@@ -96,13 +96,17 @@ export function EditorBar({
     if (!showChrome) {
       document.body.style.paddingLeft = "";
       document.body.style.transition = "";
+      document.documentElement.style.removeProperty("--cms-sidebar-width");
       return;
     }
+    const width = sidebarOpen ? "15rem" : "3.5rem";
     document.body.style.transition = "padding-left 200ms ease";
-    document.body.style.paddingLeft = sidebarOpen ? "15rem" : "3.5rem";
+    document.body.style.paddingLeft = width;
+    document.documentElement.style.setProperty("--cms-sidebar-width", width);
     return () => {
       document.body.style.paddingLeft = "";
       document.body.style.transition = "";
+      document.documentElement.style.removeProperty("--cms-sidebar-width");
     };
   }, [showChrome, sidebarOpen]);
 

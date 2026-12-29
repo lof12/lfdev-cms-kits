@@ -15,9 +15,11 @@ const MODAL_PORTAL_CSS = `
 export function CmsModalPortal({
   children,
   onBackdropClick,
+  blur = true,
 }: {
   children: ReactNode;
   onBackdropClick?: () => void;
+  blur?: boolean;
 }) {
   const [mounted, setMounted] = useState(false);
 
@@ -36,13 +38,15 @@ export function CmsModalPortal({
     <>
       <style>{MODAL_PORTAL_CSS}</style>
       <div
-        className="powerai-cms-overlay fixed inset-0 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[3px]"
+        className={`powerai-cms-overlay fixed inset-0 flex items-center justify-center p-4 ${blur ? "bg-slate-950/55 backdrop-blur-[3px]" : "bg-black/50"}`}
         data-cms-theme="light"
         style={{
           position: "fixed",
           inset: 0,
           zIndex: 2147483000,
           isolation: "isolate",
+          paddingLeft: "calc(var(--cms-sidebar-width, 0px) + 1rem)",
+          paddingRight: "1rem",
         }}
         onClick={onBackdropClick}
       >

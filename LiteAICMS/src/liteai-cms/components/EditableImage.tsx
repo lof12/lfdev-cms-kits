@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, FolderOpen, ImagePlus, Move, X, ZoomIn } from "lucide-react";
 import { useEditor } from "./EditorProvider";
+import { CmsModalPortal } from "./useCmsTheme";
 
 export interface EditableImageProps {
   file: string;
@@ -274,10 +275,11 @@ export function EditableImage({
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={uploading}
+              title={label || "Changer l'image"}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#062462]/90 px-3 py-1.5 text-xs font-bold text-white opacity-90 shadow-md transition hover:bg-[#062462] group-hover:opacity-100"
             >
               <ImagePlus className="h-3.5 w-3.5" />
-              {uploading ? "Upload..." : label || "Changer l'image"}
+              {uploading ? "Upload..." : "Changer l'image"}
             </button>
           </>
         )}
@@ -365,7 +367,7 @@ export function EditableImage({
       )}
 
       {libraryOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
+        <CmsModalPortal blur={false} onBackdropClick={() => setLibraryOpen(false)}>
           <div className="w-full max-w-5xl rounded-2xl bg-white p-6 text-[#071230] shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-heading text-base font-extrabold text-[#062462]">
@@ -418,7 +420,7 @@ export function EditableImage({
               </div>
             )}
           </div>
-        </div>
+        </CmsModalPortal>
       )}
     </div>
   );
