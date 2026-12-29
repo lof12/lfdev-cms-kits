@@ -4,7 +4,7 @@ import type { ElementType, ReactNode } from "react";
 import { useEditor } from "./EditorProvider";
 
 export interface EditableSectionProps {
-  /** Scope Supabase dans `cms_content` (ex: "home", "pages/a-propos") */
+  /** Scope Neon dans `cms_content` (ex: "home", "pages/a-propos") */
   scope: string;
   /** Libellé lisible en français affiché en mode édition (ex: "Section Hero", "FAQ", "Témoignages") */
   label: string;
@@ -23,7 +23,7 @@ export interface EditableSectionProps {
  *
  * - En mode visiteur : rend exactement la balise et les classes verrouillées, sans surcharge DOM.
  * - En mode édition (`/edit`) : affiche un discret contour pointillé et un badge en français
- *   identifiant la section et son scope Supabase.
+ *   identifiant la section et son scope Neon.
  */
 export function EditableSection({
   scope,

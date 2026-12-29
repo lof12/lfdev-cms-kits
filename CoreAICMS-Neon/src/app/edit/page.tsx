@@ -156,7 +156,7 @@ export default function EditLoginPage() {
 
         <div className="mt-7 flex items-center justify-center gap-1.5 border-t border-slate-100 pt-5 text-xs text-slate-400">
           <ShieldCheck className="h-3.5 w-3.5" />
-          <span>Session sécurisée · Expiration 4h · Supabase + Anti-bot SHA-256</span>
+          <span>Session sécurisée · Expiration 4h · Neon + Anti-bot SHA-256</span>
         </div>
       </div>
     </div>

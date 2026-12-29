@@ -107,7 +107,7 @@ const TOOLS = [
     name: "list_content_scopes",
     title: "Lister les scopes de contenu",
     description:
-      "Liste tous les contenus éditoriaux disponibles dans la table Supabase `cms_content` (ex: siteSettings, navigation, home, about, services/plomberie).",
+      "Liste tous les contenus éditoriaux disponibles dans la table Neon `cms_content` (ex: siteSettings, navigation, home, about, services/plomberie).",
     inputSchema: { type: "object", properties: {} },
     annotations: {
       readOnlyHint: true,
@@ -119,7 +119,7 @@ const TOOLS = [
     name: "get_content",
     title: "Lire le contenu d'un scope",
     description:
-      "Lit le JSONB complet d'un `scope` dans la table Supabase `cms_content`.",
+      "Lit le JSONB complet d'un `scope` dans la table Neon `cms_content`.",
     inputSchema: {
       type: "object",
       properties: {
@@ -140,7 +140,7 @@ const TOOLS = [
     name: "update_content",
     title: "Mettre à jour des champs de contenu",
     description:
-      "Met à jour un ou plusieurs champs d'un `scope` dans Supabase `cms_content`, enregistre l'historique dans `cms_audit_log` et revalide instantanément le site Next.js. Passez `as_draft: true` pour enregistrer un brouillon dans `cms_drafts` sans publier tout de suite.",
+      "Met à jour un ou plusieurs champs d'un `scope` dans Neon `cms_content`, enregistre l'historique dans `cms_audit_log` et revalide instantanément le site Next.js. Passez `as_draft: true` pour enregistrer un brouillon dans `cms_drafts` sans publier tout de suite.",
     inputSchema: {
       type: "object",
       properties: {
@@ -246,7 +246,7 @@ const TOOLS = [
     name: "upload_image_from_url",
     title: "Importer une image depuis une URL HTTPS",
     description:
-      "Télécharge une image publique HTTPS (JPG/PNG/WebP/AVIF, max 5 Mo, SVG bloqué, protection SSRF stricte) et l'enregistre dans le bucket Supabase Storage `cms-media`. Retourne l'URL publique.",
+      "Télécharge une image publique HTTPS (JPG/PNG/WebP/AVIF, max 5 Mo, SVG bloqué, protection SSRF stricte) et l'enregistre dans le bucket S3-compatible (R2 / Neon Object Storage). Retourne l'URL publique.",
     inputSchema: {
       type: "object",
       properties: {
@@ -361,7 +361,7 @@ async function handleToolCall(name: string, args: Record<string, unknown>) {
       scope,
       updatedScopes: result.updatedScopes,
       totalChanges: result.totalChanges,
-      note: "Modifications enregistrées dans Supabase, auditées dans cms_audit_log et publiées instantanément.",
+      note: "Modifications enregistrées dans Neon, auditées dans cms_audit_log et publiées instantanément.",
     };
   }
 

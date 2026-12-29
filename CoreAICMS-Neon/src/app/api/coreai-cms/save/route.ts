@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Erreur de sauvegarde Supabase.";
+      err instanceof Error ? err.message : "Erreur de sauvegarde Neon.";
     return NextResponse.json(
       { error: message },
       { status: 500, headers: SECURITY_HEADERS }

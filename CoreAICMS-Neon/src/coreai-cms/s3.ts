@@ -18,22 +18,48 @@ let cachedClient: S3Client | null = null;
 let cachedEndpoint = "";
 
 export function isS3Configured(): boolean {
-  return Boolean(
-    process.env.S3_ENDPOINT?.trim() &&
-      process.env.S3_BUCKET?.trim() &&
-      process.env.S3_ACCESS_KEY_ID?.trim() &&
-      process.env.S3_SECRET_ACCESS_KEY?.trim() &&
-      process.env.S3_PUBLIC_URL?.trim()
-  );
+  const endpoint =
+    process.env.S3_ENDPOINT?.trim() || process.env.AWS_ENDPOINT_URL_S3?.trim();
+  const bucket =
+    process.env.S3_BUCKET?.trim() || process.env.AWS_S3_BUCKET?.trim();
+  const accessKeyId =
+    process.env.S3_ACCESS_KEY_ID?.trim() ||
+    process.env.AWS_ACCESS_KEY_ID?.trim();
+  const secretAccessKey =
+    process.env.S3_SECRET_ACCESS_KEY?.trim() ||
+    process.env.AWS_SECRET_ACCESS_KEY?.trim();
+  const publicUrl =
+    process.env.S3_PUBLIC_URL?.trim() || process.env.AWS_PUBLIC_URL?.trim();
+
+  return Boolean(endpoint && bucket && accessKeyId && secretAccessKey && publicUrl);
 }
 
 export function getS3Config(): S3Config {
-  const endpoint = process.env.S3_ENDPOINT?.trim().replace(/\/+$/, "") || "";
-  const bucket = process.env.S3_BUCKET?.trim() || "";
-  const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim() || "";
-  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim() || "";
-  const publicUrl = process.env.S3_PUBLIC_URL?.trim().replace(/\/+$/, "") || "";
-  const region = process.env.S3_REGION?.trim() || "auto";
+  const endpoint = (
+    process.env.S3_ENDPOINT?.trim() ||
+    process.env.AWS_ENDPOINT_URL_S3?.trim() ||
+    ""
+  ).replace(/\/+$/, "");
+  const bucket =
+    process.env.S3_BUCKET?.trim() || process.env.AWS_S3_BUCKET?.trim() || "";
+  const accessKeyId =
+    process.env.S3_ACCESS_KEY_ID?.trim() ||
+    process.env.AWS_ACCESS_KEY_ID?.trim() ||
+    "";
+  const secretAccessKey =
+    process.env.S3_SECRET_ACCESS_KEY?.trim() ||
+    process.env.AWS_SECRET_ACCESS_KEY?.trim() ||
+    "";
+  const publicUrl = (
+    process.env.S3_PUBLIC_URL?.trim() ||
+    process.env.AWS_PUBLIC_URL?.trim() ||
+    ""
+  ).replace(/\/+$/, "");
+  const region = endpoint.includes("r2.cloudflarestorage.com")
+    ? process.env.S3_REGION?.trim() || "auto"
+    : process.env.S3_REGION?.trim() ||
+      process.env.AWS_REGION?.trim() ||
+      "auto";
 
   if (!endpoint || !bucket || !accessKeyId || !secretAccessKey || !publicUrl) {
     throw new Error(
@@ -66,8 +92,10 @@ export function getS3Client(): { client: S3Client; config: S3Config } {
 }
 
 export function buildS3PublicUrl(key: string): string {
-  const { publicUrl } = getS3Config();
-  return `${publicUrl}/${encodeURIComponent(key).replace(/%2F/g, "/")}`;
+  const { publicUrl, endpoint, bucket } = getS3Config();
+  const base =
+    publicUrl === endpoint ? `${publicUrl}/${bucket}` : publicUrl;
+  return `${base}/${encodeURIComponent(key).replace(/%2F/g, "/")}`;
 }
 
 export async function s3ListObjects(limit = 200): Promise<string[]> {

@@ -132,7 +132,7 @@ export function verifyPowSolution(
 
 // Rate limiter hybride :
 // 1. Upstash Redis (si UPSTASH_REDIS_REST_URL/TOKEN définis)
-// 2. Supabase Postgres `cms_login_attempts` (persistant serverless, zéro compte supplémentaire)
+// 2. Neon Postgres `cms_login_attempts` (persistant serverless, zéro compte supplémentaire)
 // 3. Fallback en mémoire locale (réinitialisé au cold start Vercel)
 interface RateEntry {
   count: number;

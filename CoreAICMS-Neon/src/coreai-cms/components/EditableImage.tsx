@@ -6,7 +6,7 @@ import { useEditor } from "./EditorProvider";
 import { CmsModalPortal } from "./useCmsTheme";
 
 export interface EditableImageProps {
-  /** Scope Supabase dans `cms_content` (ex: "home", "about") */
+  /** Scope Neon dans `cms_content` (ex: "home", "about") */
   scope: string;
   /** Chemin pointé vers l'URL de l'image dans le JSONB (ex: "hero.image") */
   path: string;
@@ -141,7 +141,7 @@ export function EditableImage({
     const picked = e.target.files?.[0];
     if (!picked) return;
 
-    // Prévisualisation instantanée avant même la fin de l'upload Supabase Storage
+    // Prévisualisation instantanée avant même la fin de l'upload S3 / R2
     const localBlobUrl = URL.createObjectURL(picked);
     setPreviewSrc(localBlobUrl);
     setUploading(true);
@@ -422,7 +422,7 @@ export function EditableImage({
               </p>
             ) : mediaFiles.length === 0 ? (
               <p className="py-8 text-center text-xs text-slate-500">
-                Aucune image dans la bibliothèque Supabase Storage.
+                Aucune image dans la bibliothèque médias.
               </p>
             ) : (
               <div className="grid max-h-[34rem] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-5">

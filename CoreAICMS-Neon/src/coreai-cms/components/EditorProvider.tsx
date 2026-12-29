@@ -218,7 +218,7 @@ export function EditorProvider({
       } catch {
         // Ignore
       }
-      // Rafraîchit immédiatement les Server Components depuis Supabase (cache déjà revalidé)
+      // Rafraîchit immédiatement les Server Components depuis Neon (cache déjà revalidé)
       router.refresh();
       setMessage("Modifications publiées instantanément !");
     } catch {
