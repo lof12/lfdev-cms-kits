@@ -27,7 +27,11 @@
    - Ne rends **jamais** éditables : la hiérarchie des titres (`h1`–`h6`), les slugs/URLs, les balises sémantiques, ni les classes Tailwind / styles CSS.
    - Le client ne modifie que le **contenu** (textes, images, `alt`, icônes autorisées, métadonnées SEO) — il ne peut jamais casser le design ni le référencement.
 
-5. **Sécurité & brouillons.**
+5. **SEO des pages (obligatoire) & Gestion du Blog (conditionnelle) dans `EditorBar`.**
+   - Passe **systématiquement** `initialSeoPages` (`{ label, file, url, seoTitle, seoDescription }[]`) avec **au minimum la page d'accueil (`/`)** à `<EditorBar>` dans `src/app/layout.tsx` pour activer **« SEO des pages »** (`SeoEditorModal`).
+   - **Ne pas configurer le blog** tant qu'il n'y a pas de blog ni d'articles sur le site. Dès qu'un blog (`/blog` + `/blog/[slug]`) est ajouté, passe `initialArticles`, `initialCategories` et `blogFile` (défaut `"articles.json"`) à `<EditorBar>` pour faire apparaître **« Gérer le blog »** (`BlogEditorModal` : titre, slug, catégories). Utilise `<ArticleDraftImage>` sur les cartes `/blog`, et `<EditableText allowFormatting allowBlockHtml />` + `<EditableImage>` (`position` / `positionPath`, `zoom` / `zoomPath`) sur la page `/blog/[slug]`.
+
+6. **Sécurité & brouillons.**
    - Ne jamais importer de token GitHub (`GITHUB_TOKEN`) ni de secret serveur (`EDITOR_SECRET`, `MCP_API_KEY`) dans un composant client (`"use client"`).
    - Toutes les modifications IA via MCP passent d'abord par les brouillons (`mcp-drafts.json`) pour validation humaine dans `/edit`.
    - Ne jamais autoriser les uploads SVG ni les suppressions destructives.
