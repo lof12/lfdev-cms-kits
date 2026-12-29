@@ -19,7 +19,7 @@
 
 3. **Toujours rendre les éléments nativement éditables.**
    - Encapsule chaque nouvelle section (Hero, Features, FAQ, Testimonials, CTA…) dans **`<EditableSection file="pages/home.json" label="...">`** avec un libellé clair en français.
-   - Utilise **`<EditableText>`** (texte brut uniquement) pour tout texte visible.
+   - Utilise **`<EditableText>`** (barre flottante Gras / Italique / Souligné / couleurs détectées du site + sélecteur libre, avec sanitization HTML XSS stricte) pour tout texte visible.
    - Utilise **`<EditableImage>`** (avec `alt` éditable) pour toute image éditoriale.
    - Utilise **`<EditableIcon>`** pour toute icône modifiable.
 

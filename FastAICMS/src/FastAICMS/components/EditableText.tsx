@@ -14,11 +14,13 @@ export interface EditableTextProps {
   label?: string;
   allowFormatting?: boolean;
   allowBlockHtml?: boolean;
+  siteColors?: string[];
   maxLength?: number;
   required?: boolean;
 }
 
-const HAS_HTML_REGEX = /<(b|strong|i|em|u|font|span|p|h2|h3|h4|ul|ol|li|br|blockquote|a)\b/i;
+const HAS_HTML_REGEX =
+  /<(b|strong|i|em|u|font|span|p|h2|h3|h4|ul|ol|li|br|blockquote|a)\b/i;
 const BLOCK_TAGS = new Set([
   "p",
   "h2",
@@ -60,9 +62,7 @@ function sanitizeInlineHtml(html: string, allowBlockHtml = false): string {
         }
         if (allowBlockHtml && tag === "a") {
           if (isClosing) return "</a>";
-          const hrefMatch = rawAttrs.match(
-            /href\s*=\s*["']([^"']+)["']/i
-          );
+          const hrefMatch = rawAttrs.match(/href\s*=\s*["']([^"']+)["']/i);
           const href = hrefMatch ? hrefMatch[1].trim() : "";
           const safeHref =
             href.startsWith("https://") ||
@@ -95,27 +95,100 @@ function sanitizeInlineHtml(html: string, allowBlockHtml = false): string {
     );
 }
 
-const SITE_COLORS = [
-  "#062462",
-  "#071230",
-  "#2ca5da",
-  "#135476",
-  "#ba7f2e",
-  "#475569",
+const FALLBACK_COLORS = [
   "#000000",
   "#ffffff",
+  "#475569",
   "#dc2626",
   "#16a34a",
   "#f59e0b",
 ];
 
 function rgbToHex(rgb: string): string | null {
-  const match = rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  const match = rgb.match(
+    /rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/
+  );
   if (!match) return null;
+  if (match[4] !== undefined && Number(match[4]) === 0) return null;
   const r = Number(match[1]).toString(16).padStart(2, "0");
   const g = Number(match[2]).toString(16).padStart(2, "0");
   const b = Number(match[3]).toString(16).padStart(2, "0");
   return `#${r}${g}${b}`.toLowerCase();
+}
+
+function normalizeHex(val: string): string | null {
+  const clean = val.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(clean)) return clean;
+  if (/^#[0-9a-f]{3}$/.test(clean)) {
+    return `#${clean[1]}${clean[1]}${clean[2]}${clean[2]}${clean[3]}${clean[3]}`;
+  }
+  return null;
+}
+
+function detectSiteColors(customColors?: string[], maxBrand = 6): string[] {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return [...(customColors ?? []), ...FALLBACK_COLORS].slice(0, 11);
+  }
+
+  const freq = new Map<string, number>();
+  const addColor = (raw: string | null | undefined, weight = 1) => {
+    if (!raw || raw === "transparent") return;
+    const hex = raw.trim().startsWith("#") ? normalizeHex(raw) : rgbToHex(raw);
+    if (!hex) return;
+    freq.set(hex, (freq.get(hex) ?? 0) + weight);
+  };
+
+  // 1. Variables CSS (:root) contenant une couleur hex ou rgb
+  try {
+    const rootStyle = window.getComputedStyle(document.documentElement);
+    for (let i = 0; i < rootStyle.length; i++) {
+      const prop = rootStyle[i];
+      if (!prop.startsWith("--")) continue;
+      const val = rootStyle.getPropertyValue(prop).trim();
+      if (val.startsWith("#") || val.startsWith("rgb")) {
+        addColor(val, 3);
+      }
+    }
+  } catch {
+    // Ignore stylesheet inspection errors
+  }
+
+  // 2. Couleurs principales calculées sur les éléments visibles du site
+  const nodes = document.querySelectorAll(
+    "header, footer, main, nav, h1, h2, h3, a, button, p, span"
+  );
+  const limit = Math.min(nodes.length, 160);
+  for (let i = 0; i < limit; i++) {
+    const el = nodes[i] as HTMLElement;
+    if (
+      el.closest("aside") ||
+      el.closest("[data-cms-theme]") ||
+      el.closest("[data-cms-toolbar]")
+    ) {
+      continue;
+    }
+    const style = window.getComputedStyle(el);
+    addColor(style.color, 2);
+    addColor(style.backgroundColor, 1);
+    if (style.borderTopWidth !== "0px") {
+      addColor(style.borderTopColor, 0.5);
+    }
+  }
+
+  const ranked = Array.from(freq.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([hex]) => hex);
+
+  const unique: string[] = [];
+  const merged = [
+    ...(customColors ?? []).map(normalizeHex).filter((c): c is string => Boolean(c)),
+    ...ranked.slice(0, maxBrand),
+    ...FALLBACK_COLORS,
+  ];
+  for (const hex of merged) {
+    if (!unique.includes(hex)) unique.push(hex);
+  }
+  return unique.slice(0, 11);
 }
 
 export function EditableText({
@@ -125,8 +198,9 @@ export function EditableText({
   as: Tag = "span",
   className = "",
   label,
-  allowFormatting = false,
+  allowFormatting = true,
   allowBlockHtml = false,
+  siteColors,
   maxLength,
   required = false,
 }: EditableTextProps) {
@@ -141,7 +215,10 @@ export function EditableText({
   const savedRangeRef = useRef<Range | null>(null);
   const colorOpenRef = useRef(false);
   const [focused, setFocused] = useState(false);
-  const [currentColor, setCurrentColor] = useState<string>("#062462");
+  const [currentColor, setCurrentColor] = useState<string>("#000000");
+  const [detectedColors, setDetectedColors] = useState<string[]>(() =>
+    [...(siteColors ?? []), ...FALLBACK_COLORS].slice(0, 11)
+  );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [charCount, setCharCount] = useState(0);
 
@@ -155,7 +232,10 @@ export function EditableText({
   useEffect(() => {
     if (!isEditMode || !ref.current) return;
     if (document.activeElement === ref.current) return;
-    if ((allowFormatting || allowBlockHtml) && HAS_HTML_REGEX.test(displayValue)) {
+    if (
+      (allowFormatting || allowBlockHtml) &&
+      HAS_HTML_REGEX.test(displayValue)
+    ) {
       const clean = sanitizeInlineHtml(displayValue, allowBlockHtml);
       if (ref.current.innerHTML !== clean) {
         ref.current.innerHTML = clean;
@@ -167,7 +247,10 @@ export function EditableText({
   }, [isEditMode, displayValue, resetVersion, allowFormatting, allowBlockHtml]);
 
   if (!isEditMode) {
-    if ((allowFormatting || allowBlockHtml) && HAS_HTML_REGEX.test(displayValue)) {
+    if (
+      (allowFormatting || allowBlockHtml) &&
+      HAS_HTML_REGEX.test(displayValue)
+    ) {
       return (
         <Tag
           className={className}
@@ -204,21 +287,24 @@ export function EditableText({
 
   const swatches = [
     currentColor,
-    ...SITE_COLORS.filter(
+    ...detectedColors.filter(
       (c) => c.toLowerCase() !== currentColor.toLowerCase()
     ),
-  ];
+  ].slice(0, 11);
 
   const isEmptyError = required && focused && charCount === 0;
-  const nearLimit = Boolean(maxLength && focused && charCount >= maxLength * 0.85);
+  const nearLimit = Boolean(
+    maxLength && focused && charCount >= maxLength * 0.85
+  );
 
   return (
     <span className="relative inline">
       {focused && allowFormatting && (
         <span
           contentEditable={false}
+          data-cms-toolbar="true"
           onClick={(e) => e.stopPropagation()}
-          className="absolute -top-10 left-0 z-50 inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#071230] px-1.5 py-1 text-white shadow-lg"
+          className="absolute -top-11 left-0 z-50 inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-slate-700 bg-[#0f172a] px-2 py-1.5 text-white shadow-xl"
         >
           <button
             type="button"
@@ -273,9 +359,9 @@ export function EditableText({
                 applyCommand("foreColor", hex);
               }}
               style={{ backgroundColor: hex }}
-              className={`h-4 w-4 cursor-pointer rounded-sm border transition hover:scale-110 ${
+              className={`h-4 w-4 shrink-0 cursor-pointer rounded-sm border transition hover:scale-110 ${
                 idx === 0
-                  ? "border-white ring-1 ring-[#2ca5da]"
+                  ? "border-white ring-1 ring-sky-400"
                   : "border-white/30"
               }`}
             />
@@ -290,7 +376,7 @@ export function EditableText({
               colorOpenRef.current = true;
             }}
             onClick={() => setPickerOpen((v) => !v)}
-            className="ml-0.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-white/25 text-[11px] font-bold text-white hover:bg-white/15"
+            className="ml-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded border border-white/25 text-[11px] font-bold text-white hover:bg-white/15"
           >
             +
           </button>
@@ -314,7 +400,7 @@ export function EditableText({
         <span
           contentEditable={false}
           className={`pointer-events-none absolute -bottom-5 right-0 z-40 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow ${
-            isEmptyError ? "bg-red-600" : "bg-[#071230]/85"
+            isEmptyError ? "bg-red-600" : "bg-[#0f172a]/85"
           }`}
         >
           {isEmptyError ? "Champ requis" : `${charCount}/${maxLength}`}
@@ -332,12 +418,12 @@ export function EditableText({
             if (hex) setCurrentColor(hex);
             setCharCount((ref.current.textContent ?? "").length);
           }
+          setDetectedColors(detectSiteColors(siteColors));
           setFocused(true);
         }}
         onBlur={() =>
           setTimeout(() => {
             if (!colorOpenRef.current) setFocused(false);
-            // Si le champ est requis et vide, restaure la valeur initiale
             if (
               required &&
               ref.current &&
@@ -381,11 +467,12 @@ export function EditableText({
           const text = e.currentTarget.textContent ?? "";
           setCharCount(text.length);
           if (required && !text.trim()) return;
-          const nextValue = allowFormatting || allowBlockHtml
-            ? HAS_HTML_REGEX.test(e.currentTarget.innerHTML)
-              ? sanitizeInlineHtml(e.currentTarget.innerHTML, allowBlockHtml)
-              : text
-            : text;
+          const nextValue =
+            allowFormatting || allowBlockHtml
+              ? HAS_HTML_REGEX.test(e.currentTarget.innerHTML)
+                ? sanitizeInlineHtml(e.currentTarget.innerHTML, allowBlockHtml)
+                : text
+              : text;
           updateField(file, path, nextValue);
         }}
         className={`${className} cursor-text rounded-sm outline-1 outline-dashed outline-transparent transition hover:outline-[#2ca5da] focus:outline-2 focus:outline-solid focus:outline-[#2ca5da]`}
