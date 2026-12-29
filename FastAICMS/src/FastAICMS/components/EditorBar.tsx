@@ -216,21 +216,19 @@ export function EditorBar({
             </div>
           )}
 
-          {initialArticles && initialArticles.length > 0 && (
-            <div className="mt-3 space-y-1 border-t border-slate-800 pt-3">
-              <button
-                type="button"
-                onClick={() => setModalMode("blog")}
-                title="Gérer le blog"
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
-              >
-                <Newspaper className="h-4 w-4 shrink-0 text-amber-400" />
-                {sidebarOpen && (
-                  <span className="truncate">Gérer le blog</span>
-                )}
-              </button>
-            </div>
-          )}
+          <div className="mt-3 space-y-1 border-t border-slate-800 pt-3">
+            <button
+              type="button"
+              onClick={() => setModalMode("blog")}
+              title="Gérer le blog"
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
+            >
+              <Newspaper className="h-4 w-4 shrink-0 text-amber-400" />
+              {sidebarOpen && (
+                <span className="truncate">Gérer le blog</span>
+              )}
+            </button>
+          </div>
 
           {initialSeoPages && initialSeoPages.length > 0 && (
             <div className="mt-3 space-y-1 border-t border-slate-800 pt-3">
@@ -379,9 +377,9 @@ export function EditorBar({
           />
         )}
 
-      {modalMode === "blog" && initialArticles && (
+      {modalMode === "blog" && (
         <BlogEditorModal
-          initialArticles={initialArticles}
+          initialArticles={initialArticles ?? []}
           initialCategories={initialCategories}
           blogFile={blogFile}
           onClose={() => setModalMode(null)}

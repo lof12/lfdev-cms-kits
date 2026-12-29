@@ -11,6 +11,11 @@ export interface BlogArticleEntry {
   category: string;
 }
 
+interface EditableBlogArticleEntry extends BlogArticleEntry {
+  initialSlug: string;
+  slugTouched: boolean;
+}
+
 interface BlogEditorModalProps {
   initialArticles: BlogArticleEntry[];
   initialCategories?: string[];
@@ -38,21 +43,22 @@ export function BlogEditorModal({
   const [tab, setTab] = useState<"articles" | "categories">("articles");
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
-  const [articles, setArticles] = useState<
-    Array<BlogArticleEntry & { initialSlug: string }>
-  >(() =>
+  const [articles, setArticles] = useState<EditableBlogArticleEntry[]>(() =>
     initialArticles.map((a, idx) => {
       const readDraft = (field: "title" | "slug" | "category") => {
         const key = `${blogFile}::${idx}.${field}`;
         const v = dirtyFields[key]?.value ?? publishedOverlay[key]?.value;
         return typeof v === "string" ? v : a[field];
       };
+      const title = readDraft("title");
+      const slug = readDraft("slug");
       return {
         ...a,
         initialSlug: a.slug,
-        title: readDraft("title"),
-        slug: readDraft("slug"),
+        title,
+        slug,
         category: readDraft("category"),
+        slugTouched: slug !== a.slug && slug !== slugify(title),
       };
     })
   );
@@ -120,22 +126,38 @@ export function BlogEditorModal({
 
   function handleArticleFieldChange(
     articleId: string | number,
-    field: "title" | "category",
+    field: "title" | "slug" | "category",
     value: string
   ) {
     const idx = articles.findIndex((a) => a.id === articleId);
     if (idx === -1) return;
+
     if (field === "title") {
-      const nextSlug = slugify(value);
+      const current = articles[idx];
+      const nextSlug = current.slugTouched ? current.slug : slugify(value);
       setArticles((prev) =>
         prev.map((a) =>
           a.id === articleId ? { ...a, title: value, slug: nextSlug } : a
         )
       );
       updateField(blogFile, `${idx}.title`, value);
-      updateField(blogFile, `${idx}.slug`, nextSlug);
+      if (!current.slugTouched) {
+        updateField(blogFile, `${idx}.slug`, nextSlug);
+      }
       return;
     }
+
+    if (field === "slug") {
+      const cleanSlug = slugify(value);
+      setArticles((prev) =>
+        prev.map((a) =>
+          a.id === articleId ? { ...a, slug: cleanSlug, slugTouched: true } : a
+        )
+      );
+      updateField(blogFile, `${idx}.slug`, cleanSlug);
+      return;
+    }
+
     setArticles((prev) =>
       prev.map((a) => (a.id === articleId ? { ...a, category: value } : a))
     );
@@ -206,6 +228,13 @@ export function BlogEditorModal({
 
         <div className="flex-1 overflow-y-auto p-6">
           {tab === "articles" ? (
+            articles.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
+                <p className="text-sm font-semibold text-slate-600">
+                  Vous n&apos;avez pas encore d&apos;articles de blog sur votre site web
+                </p>
+              </div>
+            ) : (
             <div className="space-y-4">
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <input
@@ -277,22 +306,41 @@ export function BlogEditorModal({
                       </label>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
-                      <p className="min-w-0 truncate font-mono text-[11px] text-slate-400">
-                        /blog/{article.slug}
-                      </p>
+                    <div className="flex flex-wrap items-end justify-between gap-2.5 pt-0.5">
+                      <label className="block min-w-[200px] flex-1 space-y-1">
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          Slug (URL)
+                        </span>
+                        <div className="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-[#2ca5da]">
+                          <span className="select-none bg-slate-100 px-2 py-1.5 font-mono text-[11px] text-slate-500">
+                            /blog/
+                          </span>
+                          <input
+                            value={article.slug}
+                            onChange={(e) =>
+                              handleArticleFieldChange(
+                                article.id,
+                                "slug",
+                                e.target.value
+                              )
+                            }
+                            className="w-full min-w-0 bg-white px-2 py-1.5 font-mono text-[11px] text-slate-700 outline-none"
+                          />
+                        </div>
+                      </label>
 
                       <a
                         href={`/blog/${article.initialSlug}`}
                         className="shrink-0 rounded-lg border border-[#2ca5da] bg-white px-3 py-1.5 text-xs font-semibold text-[#2ca5da] transition hover:bg-[#2ca5da]/10"
                       >
-                        Modifier l&apos;article
+                        Modifier le contenu
                       </a>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
+            )
           ) : (
             <div className="space-y-4">
               <div className="flex gap-2">
@@ -316,12 +364,15 @@ export function BlogEditorModal({
               </div>
 
               <p className="text-[11px] text-slate-500">
-                Astuce : une nouvelle catégorie est conservée dès qu&apos;au moins un article lui est assigné dans l&apos;onglet Articles.
+                Astuce : une nouvelle catégorie est conservée dès qu&apos;au
+                moins un article lui est assigné dans l&apos;onglet Articles.
               </p>
 
               <div className="space-y-2">
                 {categories.map((cat, idx) => {
-                  const count = articles.filter((a) => a.category === cat).length;
+                  const count = articles.filter(
+                    (a) => a.category === cat
+                  ).length;
                   const isRenaming = renamingIndex === idx;
                   return (
                     <div
@@ -355,7 +406,9 @@ export function BlogEditorModal({
                         {isRenaming ? (
                           <button
                             type="button"
-                            onClick={() => handleRenameCategory(cat, renameValue)}
+                            onClick={() =>
+                              handleRenameCategory(cat, renameValue)
+                            }
                             className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700"
                           >
                             <Save className="h-3 w-3" />

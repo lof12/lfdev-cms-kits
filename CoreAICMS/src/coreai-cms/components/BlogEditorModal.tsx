@@ -12,11 +12,26 @@ export interface BlogArticleEntry {
   category: string;
 }
 
+interface EditableBlogArticleEntry extends BlogArticleEntry {
+  initialSlug: string;
+  slugTouched: boolean;
+}
+
 interface BlogEditorModalProps {
   initialArticles: BlogArticleEntry[];
   initialCategories?: string[];
   blogScope?: string;
   onClose: () => void;
+}
+
+function slugify(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 export function BlogEditorModal({
@@ -29,17 +44,22 @@ export function BlogEditorModal({
   const [tab, setTab] = useState<"articles" | "categories">("articles");
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
-  const [articles, setArticles] = useState<BlogArticleEntry[]>(() =>
+  const [articles, setArticles] = useState<EditableBlogArticleEntry[]>(() =>
     initialArticles.map((a, idx) => {
-      const readDraft = (field: "title" | "category") => {
+      const readDraft = (field: "title" | "slug" | "category") => {
         const key = `${blogScope}::items.${idx}.${field}`;
         const v = dirtyFields[key]?.value ?? publishedOverlay[key]?.value;
         return typeof v === "string" ? v : a[field];
       };
+      const title = readDraft("title");
+      const slug = readDraft("slug");
       return {
         ...a,
-        title: readDraft("title"),
+        initialSlug: a.slug,
+        title,
+        slug,
         category: readDraft("category"),
+        slugTouched: slug !== a.slug && slug !== slugify(title),
       };
     })
   );
@@ -107,16 +127,42 @@ export function BlogEditorModal({
 
   function handleArticleFieldChange(
     articleId: string | number,
-    field: "title" | "category",
+    field: "title" | "slug" | "category",
     value: string
   ) {
     const idx = articles.findIndex((a) => a.id === articleId);
     if (idx === -1) return;
-    // Les slugs/URLs restent verrouillés pour protéger le SEO
+
+    if (field === "title") {
+      const current = articles[idx];
+      const nextSlug = current.slugTouched ? current.slug : slugify(value);
+      setArticles((prev) =>
+        prev.map((a) =>
+          a.id === articleId ? { ...a, title: value, slug: nextSlug } : a
+        )
+      );
+      updateField(blogScope, `items.${idx}.title`, value);
+      if (!current.slugTouched) {
+        updateField(blogScope, `items.${idx}.slug`, nextSlug);
+      }
+      return;
+    }
+
+    if (field === "slug") {
+      const cleanSlug = slugify(value);
+      setArticles((prev) =>
+        prev.map((a) =>
+          a.id === articleId ? { ...a, slug: cleanSlug, slugTouched: true } : a
+        )
+      );
+      updateField(blogScope, `items.${idx}.slug`, cleanSlug);
+      return;
+    }
+
     setArticles((prev) =>
-      prev.map((a) => (a.id === articleId ? { ...a, [field]: value } : a))
+      prev.map((a) => (a.id === articleId ? { ...a, category: value } : a))
     );
-    updateField(blogScope, `items.${idx}.${field}`, value);
+    updateField(blogScope, `items.${idx}.category`, value);
   }
 
   const filtered = articles.filter((a) => {
@@ -181,6 +227,13 @@ export function BlogEditorModal({
 
         <div className="flex-1 overflow-y-auto p-6">
           {tab === "articles" ? (
+            articles.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
+                <p className="text-sm font-semibold text-slate-600">
+                  Vous n&apos;avez pas encore d&apos;articles de blog sur votre site web
+                </p>
+              </div>
+            ) : (
             <div className="space-y-4">
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <input
@@ -252,22 +305,41 @@ export function BlogEditorModal({
                       </label>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
-                      <p className="min-w-0 truncate font-mono text-[11px] text-slate-400">
-                        /blog/{article.slug} (URL verrouillée SEO)
-                      </p>
+                    <div className="flex flex-wrap items-end justify-between gap-2.5 pt-0.5">
+                      <label className="block min-w-[200px] flex-1 space-y-1">
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          Slug (URL)
+                        </span>
+                        <div className="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-[#2ca5da]">
+                          <span className="select-none bg-slate-100 px-2 py-1.5 font-mono text-[11px] text-slate-500">
+                            /blog/
+                          </span>
+                          <input
+                            value={article.slug}
+                            onChange={(e) =>
+                              handleArticleFieldChange(
+                                article.id,
+                                "slug",
+                                e.target.value
+                              )
+                            }
+                            className="w-full min-w-0 bg-white px-2 py-1.5 font-mono text-[11px] text-slate-700 outline-none"
+                          />
+                        </div>
+                      </label>
 
                       <a
-                        href={`/blog/${article.slug}`}
+                        href={`/blog/${article.initialSlug}`}
                         className="shrink-0 rounded-lg border border-[#2ca5da] bg-white px-3 py-1.5 text-xs font-semibold text-[#2ca5da] transition hover:bg-[#2ca5da]/10"
                       >
-                        Modifier l&apos;article
+                        Modifier le contenu
                       </a>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
+            )
           ) : (
             <div className="space-y-4">
               <div className="flex gap-2">
