@@ -14,6 +14,12 @@ import {
   isSupabasePublicConfigured,
 } from "./supabase";
 import {
+  buildS3PublicUrl,
+  isS3Configured,
+  s3ListObjects,
+  s3UploadObject,
+} from "./s3";
+import {
   ALLOWED_IMAGE_EXTENSIONS,
   ALLOWED_IMAGE_MIMES,
   MAX_IMAGE_BYTES,
@@ -297,11 +303,25 @@ export async function saveContentUpdates(
 }
 
 /**
- * Liste les images disponibles dans le bucket Supabase Storage `cms-media`.
+ * Liste les images disponibles : Cloudflare R2 / S3 si configuré,
+ * sinon Supabase Storage (`cms-media`).
  */
 export async function listMediaFiles(): Promise<
   Array<{ name: string; url: string }>
 > {
+  if (isS3Configured()) {
+    const keys = await s3ListObjects(200);
+    return keys
+      .filter((key) => {
+        if (!key || key.startsWith(".")) return false;
+        return ALLOWED_IMAGE_EXTENSIONS.has(path.extname(key).toLowerCase());
+      })
+      .map((key) => ({
+        name: key,
+        url: buildS3PublicUrl(key),
+      }));
+  }
+
   const admin = getSupabaseAdminClient();
   const { data, error } = await admin.storage
     .from(CMS_MEDIA_BUCKET)
@@ -382,6 +402,16 @@ export async function uploadMedia(
 
   if (!isValidMediaFilename(safeName)) {
     throw new Error("Nom de fichier image invalide.");
+  }
+
+  if (isS3Configured()) {
+    const url = await s3UploadObject(safeName, buffer, detected.mime);
+    return {
+      url,
+      filename: safeName,
+      mime: detected.mime,
+      size: buffer.length,
+    };
   }
 
   const admin = getSupabaseAdminClient();

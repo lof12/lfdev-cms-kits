@@ -13,6 +13,7 @@
 | `next` (App Router 14+) | Routes API, cookies serveur `next/headers`, `next/cache` (`unstable_cache`, `revalidateTag`, `revalidatePath`), `next/navigation` |
 | `react` / `react-dom` (18 ou 19) | Composants clients et contexte `EditorProvider` |
 | `tailwindcss` (v3 ou v4) | Styles de la page `/edit`, barre d'édition et modales |
+| `@aws-sdk/client-s3` *(optionnel)* | Uniquement si vous choisissez **Cloudflare R2 (`S3_*`)** au lieu de Supabase Storage |
 
 ### Commande d'installation
 
